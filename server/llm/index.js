@@ -3,9 +3,9 @@ const { callDeepseek } = require('./deepseek');
 const { callGemini } = require('./gemini');
 const { parseModelOutput } = require('./emotion');
 
-const DEFAULT_MODELS = { deepseek: 'deepseek-chat', gemini: 'gemini-2.0-flash' };
+const DEFAULT_MODELS = { deepseek: 'deepseek-chat', gemini: 'gemini-3.5-flash-lite' };
 
-function createLlmClient({ deepseekKey, geminiKey, fetch: fetchImpl, timeoutMs = 4000, models = {} } = {}) {
+function createLlmClient({ deepseekKey, geminiKey, fetch: fetchImpl, timeoutMs = 15000, models = {} } = {}) {
   const doFetch = fetchImpl || globalThis.fetch;
   const m = { ...DEFAULT_MODELS, ...models };
   const providers = [];

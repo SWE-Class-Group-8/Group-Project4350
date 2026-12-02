@@ -38,6 +38,7 @@ function fakePool() {
       if (sql.includes('SELECT npc_id, fact_key, fact_value FROM player_fact'))
         return { rows: facts.filter(f => f.player_id === params[0]) };
       if (sql.includes('SELECT npc_id, relationship_score, relationship_status FROM npc_relationship')) return { rows: [] };
+      if (sql.includes('INSERT INTO npc_relationship')) return { rowCount: 1, rows: [] };
       throw new Error('Unexpected query: ' + sql);
     }
   };

@@ -89,8 +89,18 @@ function createMemoryRouter({ pool, requireAuth, llm }) {
       const memoryId = insertResult.rows[0].memory_id;
 
       try {
-        await storeEmbedding({ pool, memoryId, playerId, npcId: npc.npc_id, text: message.trim() });
-      } catch (err) { console.error('Store embedding failed:', err.message); }
+        void storeEmbedding({
+          pool,
+          memoryId,
+          playerId,
+          npcId: npc.npc_id,
+          text: message.trim()
+        }).catch(() => {
+          console.error('[memory] Embedding storage failed');
+        });
+      } catch (_) {
+        console.error('[memory] Embedding storage failed');
+      }
 
       try {
         const newFacts = await extractFacts({ message: message.trim(), reply: answer.text, emotion: answer.emotion, llm });

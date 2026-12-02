@@ -4,6 +4,7 @@ const { createAuthRouter } = require('./routes/auth');
 const { createNpcsRouter } = require('./routes/npcs');
 const { requireAuth } = require('./auth');
 const { createMemoryRouter } = require('./routes/memory');
+const { createProfileRouter } = require('./routes/profile');
 
 // Other routes (talk, memories) can be mounted by passing `extraRoutes`:
 // a function (app, { pool, requireAuth }) called before the 404 handler.
@@ -24,6 +25,7 @@ function createApp({ pool, extraRoutes, llm } = {}) {
   app.use('/api', createAuthRouter({ pool }));
   app.use('/api/npcs', requireAuth, createNpcsRouter({ pool }));
   if (llm) app.use('/api', createMemoryRouter({ pool, requireAuth, llm }));
+  app.use('/api', createProfileRouter({ pool, requireAuth }));
   if (extraRoutes) extraRoutes(app, { pool, requireAuth });
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));

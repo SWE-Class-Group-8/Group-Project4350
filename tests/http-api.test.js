@@ -56,3 +56,19 @@ test('talk and memories shapes', async () => {
     const mem = [{ npcId: 'chef_mario', npcName: 'Chef Mario', facts: { name: 'Sam' }, relationship: { score: 20, status: 'Friendly' } }];
     assert.deepStrictEqual(await make(200, { memories: mem }).api.memories(), mem);
 });
+
+test('profile calls GET /api/profile with the token and returns the contract shape', async () => {
+    const calls = [];
+    const storage = memStorage();
+    storage.setItem('agent-appetite-token', 'tok');
+    const body = { username: 'sam', totalInteractions: 42, level: 5, extra: true };
+    const api = createHttpApi({ baseUrl: 'http://x', fetch: fakeFetch(200, body, calls), storage });
+    assert.deepStrictEqual(await api.profile(), { username: 'sam', totalInteractions: 42, level: 5 });
+    assert.strictEqual(calls[0].url, 'http://x/api/profile');
+    assert.strictEqual(calls[0].init.method, 'GET');
+    assert.strictEqual(calls[0].init.headers.Authorization, 'Bearer tok');
+});
+
+test('profile maps 401 to the session expired message', async () => {
+    await assert.rejects(make(401, { error: 'x' }).api.profile(), /session expired/);
+});

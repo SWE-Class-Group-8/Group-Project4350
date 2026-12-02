@@ -20,7 +20,7 @@ function fakePool() {
       if (sql.includes('SELECT relationship_score, relationship_status FROM npc_relationship')) return { rows: [] };
       if (sql.startsWith('INSERT INTO memory')) {
         memories.push({ player_id: params[0], npc_id: params[1], player_message: params[2], npc_response: params[3] });
-        return { rowCount: 1, rows: [] };
+        return { rowCount: 1, rows: [{ memory_id: 1 }] };
       }
       if (sql.startsWith('UPDATE player_fact')) {
         const matching = facts.filter(f => f.player_id === params[0] && f.npc_id === params[1] && f.fact_key === params[2]);

@@ -87,7 +87,15 @@ function createMemoryRouter({ pool, requireAuth, llm }) {
 
       // J0 placeholders: optional steps must not break an otherwise valid reply.
       try {
-        await storeEmbedding({ pool, memoryId, playerId, npcId: npc.npc_id, text: message.trim() });
+        void storeEmbedding({
+          pool,
+          memoryId,
+          playerId,
+          npcId: npc.npc_id,
+          text: message.trim()
+        }).catch(err => {
+          console.error('[memory] Embedding storage failed:', err.message);
+        });
       } catch (_) { /* best effort */ }
       try {
         const extracted = await extractFacts({ message: message.trim(), reply: answer.text,

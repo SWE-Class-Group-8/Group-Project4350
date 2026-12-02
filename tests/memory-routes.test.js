@@ -22,6 +22,8 @@ function fakePool() {
       if (sql.includes('SELECT fact_key, fact_value FROM player_fact'))
         return { rows: facts.filter(f => f.player_id === params[0] && f.npc_id === params[1]).slice().reverse() };
       if (sql.includes('SELECT relationship_score, relationship_status FROM npc_relationship')) return { rows: [] };
+      // Handle vector writes before the broader INSERT INTO memory prefix.
+      if (sql.startsWith('INSERT INTO memory_embedding')) return { rowCount: 0, rows: [] };
       if (sql.startsWith('INSERT INTO memory')) {
         const memory_id = memories.length + 1;
         memories.push({ memory_id, player_id: params[0], npc_id: params[1], player_message: params[2], npc_response: params[3] });
@@ -43,6 +45,8 @@ function fakePool() {
       if (sql.includes('SELECT npc_id, fact_key, fact_value FROM player_fact'))
         return { rows: facts.filter(f => f.player_id === params[0]) };
       if (sql.includes('SELECT npc_id, relationship_score, relationship_status FROM npc_relationship')) return { rows: [] };
+      // The A3/A5 tests use an empty mock vector table; live DB tests cover persistence.
+      if (sql.includes('FROM memory_embedding e')) return { rows: [] };
       throw new Error('Unexpected query: ' + sql);
     }
   };
@@ -91,7 +95,7 @@ test('talk saves a reply and facts, and memory stays isolated per authenticated 
 });
 
 
-test('J0: placeholder contracts preserve expected shapes', async () => {
+test('A3/A5: empty-vector mock preserves expected response shapes', async () => {
   const pool = fakePool();
   assert.deepEqual(await retrieveMemories({ pool, playerId: 1, npcId: 1, text: 'food', limit: 5 }), []);
   assert.equal(await storeEmbedding({ pool, memoryId: undefined, playerId: 1, npcId: 1, text: 'food' }), false);

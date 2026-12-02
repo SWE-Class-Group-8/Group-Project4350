@@ -5,13 +5,22 @@ const { createNpcsRouter } = require('./routes/npcs');
 const { requireAuth } = require('./auth');
 const { createMemoryRouter } = require('./routes/memory');
 const { createProfileRouter } = require('./routes/profile');
+const { createRateLimiter } = require('./rateLimit');
 
 // Other routes (talk, memories) can be mounted by passing `extraRoutes`:
 // a function (app, { pool, requireAuth }) called before the 404 handler.
 function createApp({ pool, extraRoutes, llm } = {}) {
   const app = express();
   app.use((req, res, next) => {
-    const allowed = (process.env.CORS_ORIGIN || '*').trim();
+    const allowed = process.env.CORS_ORIGIN;
+    if (allowed) {
+      res.set('Access-Control-Allow-Origin', allowed.trim());
+    } else if (process.env.NODE_ENV === 'production') {
+      console.error('FATAL: CORS_ORIGIN is required in production.');
+      process.exit(1);
+    } else {
+      res.set('Access-Control-Allow-Origin', '*');
+    }
     res.set('Access-Control-Allow-Origin', allowed);
     res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
     res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');

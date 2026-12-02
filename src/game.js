@@ -118,6 +118,7 @@
             const emotion = World.setEmotion(npc.id, res.emotion);
             setPortrait(npc.id, emotion);
             addLine(npc.name, res.reply, true);
+            if (!$('memory').classList.contains('hidden')) renderMemory();
         } catch (err) {
             toast(err.message);
         } finally {
@@ -127,26 +128,52 @@
     };
     $('dialogue-goodbye').onclick = closeDialogue;
 
-    async function toggleMemory() {
-        const panel = $('memory');
-        panel.classList.toggle('hidden');
-        if (panel.classList.contains('hidden')) return;
+    async function renderMemory() {
         const list = $('memory-list');
-        list.innerHTML = '';
         let mems;
+        let profile = null;
         try {
-            mems = await api.memories(user.username);
+            [mems, profile] = await Promise.all([
+                api.memories(user.username),
+                api.profile ? api.profile(user.username) : Promise.resolve(null)
+            ]);
         } catch (err) {
             toast(err.message);
             return;
         }
+        const badges = Dashboard.profileBadges(profile || { username: user.username });
+        $('memory-name').textContent = badges.name || user.username;
+        $('memory-level').textContent = badges.level;
+        $('memory-chats').textContent = badges.chats;
+        list.innerHTML = '';
         if (!mems.length) list.textContent = 'No memories yet. Go talk to someone.';
         mems.forEach((m) => {
-                        const li = document.createElement('p');
-            const facts = Object.entries(m.facts).map(([k, v]) => `${k}: ${v}`).join(', ');
-            li.textContent = `${m.npcName || m.npcId} - ${facts || 'nothing yet'}${m.relationship ? ` (${m.relationship.status})` : ''}`;
-            list.appendChild(li);
+            const card = Dashboard.npcCard(m);
+            const el = document.createElement('div');
+            el.className = 'npc-card';
+            const title = document.createElement('h3');
+            title.textContent = card.name;
+            const status = document.createElement('span');
+            status.textContent = `${card.status} ${card.scoreText}`;
+            title.appendChild(status);
+            const facts = document.createElement('p');
+            facts.className = 'npc-facts';
+            facts.textContent = card.facts.length ? card.facts.join(', ') : 'nothing yet';
+            const meter = document.createElement('div');
+            meter.className = 'meter';
+            const marker = document.createElement('div');
+            marker.className = 'marker';
+            marker.style.left = `${Dashboard.markerLeft(card.score, 288, 14)}px`;
+            meter.appendChild(marker);
+            el.append(title, facts, meter);
+            list.appendChild(el);
         });
+    }
+
+    async function toggleMemory() {
+        const panel = $('memory');
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden')) await renderMemory();
     }
 
     document.addEventListener('keydown', (e) => {

@@ -189,6 +189,14 @@
     };
     $('dialogue-goodbye').onclick = closeDialogue;
 
+    // Returns true if the memory panel was open (Esc closes it before the dialogue).
+    function closeMemory() {
+        const panel = $('memory');
+        if (panel.classList.contains('hidden')) return false;
+        panel.classList.add('hidden');
+        return true;
+    }
+
     async function renderMemory() {
         const list = $('memory-list');
         let mems;
@@ -239,6 +247,7 @@
 
     document.addEventListener('keydown', (e) => {
         if ($('world').classList.contains('hidden') || !user) return;
+        if (e.key === 'Escape' && closeMemory()) return;
         if (e.target.tagName === 'INPUT') {
             if (e.key === 'Escape') closeDialogue();
             return;

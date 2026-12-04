@@ -1,10 +1,13 @@
 (function () {
     const { WIDTH, HEIGHT, VIEW_W, VIEW_H, NPCS, BOUNDS, nearestNpc } = World;
-    const params = new URLSearchParams(window.location.search);
-    const backend = window.API_BASE_URL || (window.location.port === '3000' ? window.location.origin : params.get('api') === '1' ? 'http://localhost:3000' : null);
-    const api = params.get('mock') === '1' || !backend
-        ? createMockApi(window.localStorage)
-        : createHttpApi({ baseUrl: backend, storage: window.localStorage });
+    const loc = window.location;
+    const backend = chooseBackend({
+        search: loc.search, protocol: loc.protocol, hostname: loc.hostname,
+        port: loc.port, origin: loc.origin, configured: window.API_BASE_URL
+    });
+    const api = backend
+        ? createHttpApi({ baseUrl: backend, storage: window.localStorage })
+        : createMockApi(window.localStorage);
     let toastTimer = null;
     function toast(msg) {
         const el = document.getElementById('toast');

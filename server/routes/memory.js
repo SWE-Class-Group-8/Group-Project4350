@@ -3,7 +3,7 @@ const express = require('express');
 const { retrieveMemories, storeEmbedding } = require('../memory/retrieval');
 const { buildSystemPrompt } = require('../memory/prompt');
 const { extractFacts, saveFacts } = require('../memory/facts');
-const { updateRelationship } = require('../memory/relationship');
+const { getRelationship, updateRelationship } = require('../memory/relationship');
 
 function createMemoryRouter({ pool, requireAuth, llm }) {
   const router = express.Router();
@@ -54,15 +54,13 @@ function createMemoryRouter({ pool, requireAuth, llm }) {
           WHERE player_id = $1 AND npc_id = $2 ORDER BY created_at DESC, memory_id DESC LIMIT 10`, [playerId, npc.npc_id]),
         pool.query(`SELECT fact_key, fact_value FROM player_fact
           WHERE player_id = $1 AND npc_id = $2 ORDER BY created_at DESC, fact_id DESC LIMIT 30`, [playerId, npc.npc_id]),
-        pool.query(`SELECT relationship_score, relationship_status FROM npc_relationship
-          WHERE player_id = $1 AND npc_id = $2`, [playerId, npc.npc_id]),
+        getRelationship({ pool, playerId, npcId: npc.npc_id }),
       ]);
       
       const uniqueFacts = {};
       for (const fact of facts.rows) if (!(fact.fact_key in uniqueFacts)) uniqueFacts[fact.fact_key] = fact.fact_value;
       
-      const relRow = relationship.rows[0];
-      const rel = relRow ? { score: relRow.relationship_score, status: relRow.relationship_status } : null;
+      const rel = relationship;
 
       let memories = [];
       try {

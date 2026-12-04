@@ -188,6 +188,39 @@
         }
     };
     $('dialogue-goodbye').onclick = closeDialogue;
+function startOrder(npc) {
+    const ordered = Orders.pickOrder();
+
+    OrderPanel.open(ordered, async (served) => {
+        const result = Orders.evaluateServe(ordered, served);
+
+        openDialogue(npc);
+        addLine(user.username, result.message);
+
+        $('thinking').classList.remove('hidden');
+
+        try {
+            const res = await api.talk(
+                user.username,
+                npc.id,
+                result.message
+            );
+
+            const emotion = World.setEmotion(
+                npc.id,
+                res.emotion
+            );
+
+            setPortrait(npc.id, emotion);
+            addLine(npc.name, res.reply, true);
+
+        } catch (err) {
+            toast(err.message);
+        } finally {
+            $('thinking').classList.add('hidden');
+        }
+    });
+}
 
     // Returns true if the memory panel was open (Esc closes it before the dialogue).
     function closeMemory() {
@@ -253,11 +286,18 @@
             return;
         }
         const key = e.key.toLowerCase();
-        if (key === 'e') {
-            const npc = nearestNpc(position);
-            if (npc && !talkingTo) openDialogue(npc);
-        } else if (key === 'm') {
-            toggleMemory();
+       if (key === 'e') {
+    const npc = nearestNpc(position);
+    if (npc && !talkingTo) openDialogue(npc);
+} else if (key === 'o') {
+    const npc = nearestNpc(position);
+    if (npc && npc.id === 'customer_matthew'
+        && !talkingTo && !e.repeat
+        && !document.getElementById('order-panel')) {
+        startOrder(npc);
+    }
+} else if (key === 'm') {
+    toggleMemory();
         } else if (key === 'escape') {
             closeDialogue();
         } else if (MOVE_KEYS[key]) {

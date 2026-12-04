@@ -18,9 +18,13 @@ function fakePool() {
       if (sql.includes('SELECT fact_key, fact_value FROM player_fact'))
         return { rows: facts.filter(f => f.player_id === params[0] && f.npc_id === params[1]).slice().reverse() };
       if (sql.includes('SELECT relationship_score, relationship_status FROM npc_relationship')) return { rows: [] };
+      // Handle embedding inserts separately from conversation inserts.
+      if (sql.startsWith('INSERT INTO memory_embedding')) {
+        return { rowCount: 0, rows: [] };
+      }
       if (sql.startsWith('INSERT INTO memory')) {
         memories.push({ player_id: params[0], npc_id: params[1], player_message: params[2], npc_response: params[3] });
-        return { rowCount: 1, rows: [] };
+        return { rowCount: 1, rows: [{ memory_id: 1 }] };
       }
       if (sql.startsWith('UPDATE player_fact')) {
         const matching = facts.filter(f => f.player_id === params[0] && f.npc_id === params[1] && f.fact_key === params[2]);
@@ -38,6 +42,11 @@ function fakePool() {
       if (sql.includes('SELECT npc_id, fact_key, fact_value FROM player_fact'))
         return { rows: facts.filter(f => f.player_id === params[0]) };
       if (sql.includes('SELECT npc_id, relationship_score, relationship_status FROM npc_relationship')) return { rows: [] };
+      if (sql.includes('INSERT INTO npc_relationship')) return { rowCount: 1, rows: [] };
+      // Simulate an empty vector search in unit tests.
+      if (sql.includes('FROM memory_embedding e')) {
+        return { rows: [] };
+      }
       throw new Error('Unexpected query: ' + sql);
     }
   };
@@ -78,7 +87,10 @@ test('talk saves a reply and facts, and memory stays isolated per authenticated 
     const bob = await call('/api/memories', token2);
     assert.deepEqual(bob.data.memories, []);
     await call('/api/npcs/chef_mario/talk', token1, { message: 'Remember my favorite food?' });
-    assert.match(observed.at(-1).system, /tacos/);
+    const npcPrompts = observed.filter(
+      (context) => context.system.startsWith('You are Chef Mario')
+    );
+    assert.match(npcPrompts.at(-1).system, /tacos/);
     assert.equal(pool.memories.length, 2);
   } finally {
     server.close();

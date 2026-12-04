@@ -1,10 +1,13 @@
 (function () {
     const { WIDTH, HEIGHT, VIEW_W, VIEW_H, NPCS, BOUNDS, nearestNpc } = World;
-    const params = new URLSearchParams(window.location.search);
-    const backend = window.API_BASE_URL || (window.location.port === '3000' ? window.location.origin : params.get('api') === '1' ? 'http://localhost:3000' : null);
-    const api = params.get('mock') === '1' || !backend
-        ? createMockApi(window.localStorage)
-        : createHttpApi({ baseUrl: backend, storage: window.localStorage });
+    const loc = window.location;
+    const backend = chooseBackend({
+        search: loc.search, protocol: loc.protocol, hostname: loc.hostname,
+        port: loc.port, origin: loc.origin, configured: window.API_BASE_URL
+    });
+    const api = backend
+        ? createHttpApi({ baseUrl: backend, storage: window.localStorage })
+        : createMockApi(window.localStorage);
     let toastTimer = null;
     function toast(msg) {
         const el = document.getElementById('toast');
@@ -176,6 +179,7 @@
             const emotion = World.setEmotion(npc.id, res.emotion);
             setPortrait(npc.id, emotion);
             addLine(npc.name, res.reply, true);
+            if (!$('memory').classList.contains('hidden')) renderMemory();
         } catch (err) {
             toast(err.message);
         } finally {
@@ -185,26 +189,52 @@
     };
     $('dialogue-goodbye').onclick = closeDialogue;
 
-    async function toggleMemory() {
-        const panel = $('memory');
-        panel.classList.toggle('hidden');
-        if (panel.classList.contains('hidden')) return;
+    async function renderMemory() {
         const list = $('memory-list');
-        list.innerHTML = '';
         let mems;
+        let profile = null;
         try {
-            mems = await api.memories(user.username);
+            [mems, profile] = await Promise.all([
+                api.memories(user.username),
+                api.profile ? api.profile(user.username) : Promise.resolve(null)
+            ]);
         } catch (err) {
             toast(err.message);
             return;
         }
+        const badges = Dashboard.profileBadges(profile || { username: user.username });
+        $('memory-name').textContent = badges.name || user.username;
+        $('memory-level').textContent = badges.level;
+        $('memory-chats').textContent = badges.chats;
+        list.innerHTML = '';
         if (!mems.length) list.textContent = 'No memories yet. Go talk to someone.';
         mems.forEach((m) => {
-                        const li = document.createElement('p');
-            const facts = Object.entries(m.facts).map(([k, v]) => `${k}: ${v}`).join(', ');
-            li.textContent = `${m.npcName || m.npcId} - ${facts || 'nothing yet'}${m.relationship ? ` (${m.relationship.status})` : ''}`;
-            list.appendChild(li);
+            const card = Dashboard.npcCard(m);
+            const el = document.createElement('div');
+            el.className = 'npc-card';
+            const title = document.createElement('h3');
+            title.textContent = card.name;
+            const status = document.createElement('span');
+            status.textContent = `${card.status} ${card.scoreText}`;
+            title.appendChild(status);
+            const facts = document.createElement('p');
+            facts.className = 'npc-facts';
+            facts.textContent = card.facts.length ? card.facts.join(', ') : 'nothing yet';
+            const meter = document.createElement('div');
+            meter.className = 'meter';
+            const marker = document.createElement('div');
+            marker.className = 'marker';
+            marker.style.left = `${Dashboard.markerLeft(card.score, 288, 14)}px`;
+            meter.appendChild(marker);
+            el.append(title, facts, meter);
+            list.appendChild(el);
         });
+    }
+
+    async function toggleMemory() {
+        const panel = $('memory');
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden')) await renderMemory();
     }
 
     document.addEventListener('keydown', (e) => {

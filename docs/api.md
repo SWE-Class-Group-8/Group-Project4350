@@ -40,3 +40,10 @@ Memories belong to the authenticated player only.
 - A player never sees another player's facts or conversation.
 - An NPC never recalls what was told only to a different NPC.
 - Memory persists across sessions and devices (it lives server-side, keyed by account).
+
+## GET /api/profile
+Returns the player's profile stats. Requires authentication.
+- 200 `{ "username": "sam", "totalInteractions": 42, "level": 5 }`
+- `totalInteractions`: the number of rows in the `memory` table for this player.
+- `level`: calculated as `1 + floor(totalInteractions / 10)`.
+- 401 missing or bad token.

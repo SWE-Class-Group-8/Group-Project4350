@@ -4,9 +4,27 @@
     } else {
         root.createMockApi = factory;
     }
-})(typeof self !== 'undefined' ? self : this, function createMockApi(storage) {
+})(typeof self !== 'undefined' ? self : this, (function () {
+    // Same numbers as TEAM_PLAN section 6.2 (relationship.js) and 6.3 (profile level).
+    const EMOTION_DELTAS = { happy: 5, neutral: 1, sad: -2, annoyed: -5, angry: -10 };
+    function statusForScore(score) {
+        if (score >= 60) return 'Close';
+        if (score >= 20) return 'Friendly';
+        if (score >= -19) return 'Neutral';
+        if (score >= -59) return 'Upset';
+        return 'Hostile';
+    }
+    function applyEmotion(score, emotion) {
+        const delta = EMOTION_DELTAS[emotion] === undefined ? EMOTION_DELTAS.neutral : EMOTION_DELTAS[emotion];
+        return Math.max(-100, Math.min(100, score + delta));
+    }
+    const levelFor = (total) => 1 + Math.floor(total / 10);
+    Object.assign(createMockApi, { EMOTION_DELTAS, statusForScore, applyEmotion, levelFor });
+    return createMockApi;
+
+    function createMockApi(storage) {
     const KEY = 'agent-appetite-mock-db';
-    const load = () => JSON.parse(storage.getItem(KEY) || '{"players":{},"facts":{},"history":{}}');
+    const load = () => Object.assign({ players: {}, facts: {}, history: {}, rel: {} }, JSON.parse(storage.getItem(KEY) || '{}'));
     const save = (db) => storage.setItem(KEY, JSON.stringify(db));
     const NAMES = { chef_mario: 'Chef Mario', cashier_bruce: 'Cashier Bruce', customer_matthew: 'Customer Matthew' };
     const pair = (player, npcId) => `${player}::${npcId}`;
@@ -58,6 +76,7 @@
         }
 
         db.facts[key] = facts;
+        db.rel[key] = applyEmotion(db.rel[key] || 0, emotion);
         (db.history[key] = db.history[key] || []).push({ player: text, npc: reply });
         save(db);
         return { reply, emotion, provider: 'mock' };
@@ -70,11 +89,26 @@
             .filter((k) => k.startsWith(prefix))
             .map((k) => {
                 const npcId = k.slice(prefix.length);
-                return { npcId, npcName: NAMES[npcId] || npcId, facts: db.facts[k], relationship: { score: 0, status: 'Neutral' } };
+                return { npcId, npcName: NAMES[npcId] || npcId, facts: db.facts[k], relationship: relationshipFor(db, k) };
             });
+    }
+
+    function relationshipFor(db, key) {
+        const score = db.rel[key] || 0;
+        return { score, status: statusForScore(score) };
+    }
+
+    async function profile(username) {
+        const db = load();
+        const prefix = `${username}::`;
+        const totalInteractions = Object.keys(db.history)
+            .filter((k) => k.startsWith(prefix))
+            .reduce((n, k) => n + db.history[k].length, 0);
+        return { username, totalInteractions, level: levelFor(totalInteractions) };
     }
 
     function logout() {}
 
-    return { register, login, talk, memories, logout };
-});
+    return { register, login, talk, memories, profile, logout };
+    }
+})());

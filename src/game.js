@@ -24,7 +24,7 @@
 
     const screens = ['menu', 'auth', 'world', 'settings'];
     const $ = (id) => document.getElementById(id);
-    const settings = { volume: 5, textSpeed: 5, fullscreen: false };
+    let settings = Settings.load(window.localStorage);
     let user = null;
     let position = { x: 450, y: 300 };
     let talkingTo = null;
@@ -49,19 +49,32 @@
 
     $('btn-login').onclick = () => { setAuthMode('login'); show('auth'); };
     $('btn-register').onclick = () => { setAuthMode('register'); show('auth'); };
-    $('btn-settings').onclick = () => show('settings');
+    function fillSettings() {
+        $('set-volume').value = settings.volume;
+        $('set-speed').value = settings.textSpeed;
+        $('set-full').checked = !!document.fullscreenElement;
+    }
+    $('btn-settings').onclick = () => { fillSettings(); show('settings'); };
     $('btn-exit').onclick = () => window.close();
     $('auth-toggle').onclick = () => setAuthMode(authMode === 'login' ? 'register' : 'login');
     $('auth-back').onclick = () => show('menu');
     $('settings-back').onclick = () => show('menu');
     $('settings-save').onclick = () => {
-        settings.volume = Number($('set-volume').value);
-        settings.textSpeed = Number($('set-speed').value);
-        settings.fullscreen = $('set-full').checked;
+        settings = Settings.save(window.localStorage, {
+            volume: $('set-volume').value,
+            textSpeed: $('set-speed').value,
+            fullscreen: $('set-full').checked
+        });
         if (settings.fullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen();
         if (!settings.fullscreen && document.fullscreenElement) document.exitFullscreen();
         show('menu');
     };
+    // Keep the saved flag and the checkbox in step with F / F11 / Esc.
+    document.addEventListener('fullscreenchange', () => {
+        settings = Settings.save(window.localStorage, Object.assign({}, settings, { fullscreen: !!document.fullscreenElement }));
+        $('set-full').checked = settings.fullscreen;
+    });
+
 
     $('auth-form').onsubmit = async (e) => {
         e.preventDefault();
@@ -89,6 +102,7 @@
     }
 
     function closeDialogue() {
+        finishTyping();
         talkingTo = null;
         $('dialogue').classList.add('hidden');
     }
@@ -97,13 +111,57 @@
         $('dialogue-portrait').src = `../assets/portraits/${npcId}/${emotion}.png`;
     }
 
-    function addLine(who, text, isNpc) {
-        const p = document.createElement('p');
-        if (isNpc) p.className = 'npc';
-        p.textContent = `${who}: ${text}`;
-        $('dialogue-log').appendChild(p);
+    let audioCtx = null;
+    function blip() {
+        try {
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const t = audioCtx.currentTime;
+            osc.type = 'square';
+            osc.frequency.value = 380 + Math.random() * 80;
+            gain.gain.setValueAtTime(Settings.blipGain(settings.volume) * 0.5, t);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.05);
+        } catch (e) { /* audio is optional */ }
+    }
+
+    let typing = null;
+    function finishTyping() {
+        if (!typing) return;
+        clearInterval(typing.timer);
+        typing.el.textContent = typing.full;
+        typing = null;
         $('dialogue-log').scrollTop = $('dialogue-log').scrollHeight;
     }
+
+    function addLine(who, text, isNpc) {
+        finishTyping();
+        const p = document.createElement('p');
+        if (isNpc) p.className = 'npc';
+        const full = `${who}: ${text}`;
+        const log = $('dialogue-log');
+        log.appendChild(p);
+        const delay = isNpc ? Settings.charDelay(settings.textSpeed) : 0;
+        if (!delay) {
+            p.textContent = full;
+        } else {
+            let shown = who.length + 2;
+            p.textContent = full.slice(0, shown);
+            typing = { el: p, full, timer: setInterval(() => {
+                shown += 1;
+                p.textContent = full.slice(0, shown);
+                if (shown % 2 === 0 && full[shown - 1] !== ' ') blip();
+                log.scrollTop = log.scrollHeight;
+                if (shown >= full.length) finishTyping();
+            }, delay) };
+        }
+        log.scrollTop = log.scrollHeight;
+    }
+    $('dialogue-log').addEventListener('click', finishTyping);
 
     $('dialogue-form').onsubmit = async (e) => {
         e.preventDefault();

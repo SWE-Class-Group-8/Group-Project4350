@@ -109,3 +109,9 @@ button, .imgbtn { cursor: url(../assets/ui/cursor/cursor_hand.png) 0 0, pointer;
 .b-blank:hover { background-image: url(../assets/ui/buttons/blank_hover.png); }
 .b-blank:active { background-image: url(../assets/ui/buttons/blank_pressed.png); }
 .b-blank:disabled { background-image: url(../assets/ui/buttons/blank_disabled.png); cursor: default; }
+
+/* Order panel (built in orderPanel.js with inline styles, so these use !important). */
+#order-panel { background: #1c2140 !important; color: #dde3f5 !important; border: 4px solid #b78cff !important; border-radius: 0 !important; padding: 18px 20px !important; font: 12px 'Press Start 2P', monospace; line-height: 1.6; box-shadow: 0 0 0 4px #2b3252; max-width: 90vw; }
+#order-panel p { margin: 0 0 12px; }
+#order-panel button { margin: 4px !important; padding: 10px 12px !important; font: 12px 'Press Start 2P', monospace; text-transform: uppercase; background: #3dffb4; color: #1c2140; border: 0; border-bottom: 4px solid #1a8f68; border-right: 4px solid #1a8f68; cursor: pointer; }
+#order-panel button:hover { background: #b78cff; border-color: #6a3fd1; }

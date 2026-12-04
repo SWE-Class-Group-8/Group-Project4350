@@ -59,6 +59,19 @@ button, .imgbtn { cursor: url(../assets/ui/cursor/cursor_hand.png) 0 0, pointer;
 #memory { position: absolute; left: 120px; right: 120px; top: 40px; bottom: 40px; padding: 18px 22px; overflow-y: auto; font-size: 26px; }
 #memory strong { font: 14px 'Press Start 2P', monospace; color: #b78cff; }
 #memory p { margin: 8px 0; }
+#memory-list { margin-top: 12px; }
+#memory-head { display: flex; align-items: center; gap: 12px; margin: 10px 0 16px; }
+#memory-avatar { width: 64px; height: 80px; image-rendering: pixelated; }
+#memory-name { flex: 1; font-size: 34px; color: #9affd6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge { font: 12px 'Press Start 2P', monospace; color: #1c2140; padding: 8px 10px; border-bottom: 4px solid; border-right: 4px solid; }
+.badge-level { background: #b78cff; border-color: #6a3fd1; }
+.badge-chats { background: #ffee3a; border-color: #d9b30b; }
+.npc-card { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 2px solid #3a3f6b; }
+.npc-card h3 { margin: 0 0 4px; font: 12px 'Press Start 2P', monospace; color: #b78cff; display: flex; justify-content: space-between; }
+.npc-card h3 span { color: #dde3f5; }
+.npc-facts { margin: 0 0 20px; font-size: 24px; min-height: 26px; }
+.meter { position: relative; width: 288px; height: 28px; margin-top: 16px; background: url(../assets/ui/dashboard/relationship_meter_track.png) 0 0/100% 100% no-repeat; image-rendering: pixelated; }
+.meter .marker { position: absolute; top: -14px; width: 14px; height: 10px; background: url(../assets/ui/dashboard/relationship_meter_marker.png) 0 0/100% 100% no-repeat; image-rendering: pixelated; }
 
 .b-login { background-image: url(../assets/ui/buttons/login_normal.png); }
 .b-login:hover { background-image: url(../assets/ui/buttons/login_hover.png); }

@@ -1,10 +1,13 @@
 (function () {
     const { WIDTH, HEIGHT, VIEW_W, VIEW_H, NPCS, BOUNDS, nearestNpc } = World;
-    const params = new URLSearchParams(window.location.search);
-    const backend = window.API_BASE_URL || (window.location.port === '3000' ? window.location.origin : params.get('api') === '1' ? 'http://localhost:3000' : null);
-    const api = params.get('mock') === '1' || !backend
-        ? createMockApi(window.localStorage)
-        : createHttpApi({ baseUrl: backend, storage: window.localStorage });
+    const loc = window.location;
+    const backend = chooseBackend({
+        search: loc.search, protocol: loc.protocol, hostname: loc.hostname,
+        port: loc.port, origin: loc.origin, configured: window.API_BASE_URL
+    });
+    const api = backend
+        ? createHttpApi({ baseUrl: backend, storage: window.localStorage })
+        : createMockApi(window.localStorage);
     let toastTimer = null;
     function toast(msg) {
         const el = document.getElementById('toast');
@@ -21,7 +24,7 @@
 
     const screens = ['menu', 'auth', 'world', 'settings'];
     const $ = (id) => document.getElementById(id);
-    const settings = { volume: 5, textSpeed: 5, fullscreen: false };
+    let settings = Settings.load(window.localStorage);
     let user = null;
     let position = { x: 450, y: 300 };
     let talkingTo = null;
@@ -46,19 +49,32 @@
 
     $('btn-login').onclick = () => { setAuthMode('login'); show('auth'); };
     $('btn-register').onclick = () => { setAuthMode('register'); show('auth'); };
-    $('btn-settings').onclick = () => show('settings');
+    function fillSettings() {
+        $('set-volume').value = settings.volume;
+        $('set-speed').value = settings.textSpeed;
+        $('set-full').checked = !!document.fullscreenElement;
+    }
+    $('btn-settings').onclick = () => { fillSettings(); show('settings'); };
     $('btn-exit').onclick = () => window.close();
     $('auth-toggle').onclick = () => setAuthMode(authMode === 'login' ? 'register' : 'login');
     $('auth-back').onclick = () => show('menu');
     $('settings-back').onclick = () => show('menu');
     $('settings-save').onclick = () => {
-        settings.volume = Number($('set-volume').value);
-        settings.textSpeed = Number($('set-speed').value);
-        settings.fullscreen = $('set-full').checked;
+        settings = Settings.save(window.localStorage, {
+            volume: $('set-volume').value,
+            textSpeed: $('set-speed').value,
+            fullscreen: $('set-full').checked
+        });
         if (settings.fullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen();
         if (!settings.fullscreen && document.fullscreenElement) document.exitFullscreen();
         show('menu');
     };
+    // Keep the saved flag and the checkbox in step with F / F11 / Esc.
+    document.addEventListener('fullscreenchange', () => {
+        settings = Settings.save(window.localStorage, Object.assign({}, settings, { fullscreen: !!document.fullscreenElement }));
+        $('set-full').checked = settings.fullscreen;
+    });
+
 
     $('auth-form').onsubmit = async (e) => {
         e.preventDefault();
@@ -86,6 +102,7 @@
     }
 
     function closeDialogue() {
+        finishTyping();
         talkingTo = null;
         $('dialogue').classList.add('hidden');
     }
@@ -94,13 +111,57 @@
         $('dialogue-portrait').src = `../assets/portraits/${npcId}/${emotion}.png`;
     }
 
-    function addLine(who, text, isNpc) {
-        const p = document.createElement('p');
-        if (isNpc) p.className = 'npc';
-        p.textContent = `${who}: ${text}`;
-        $('dialogue-log').appendChild(p);
+    let audioCtx = null;
+    function blip() {
+        try {
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const t = audioCtx.currentTime;
+            osc.type = 'square';
+            osc.frequency.value = 380 + Math.random() * 80;
+            gain.gain.setValueAtTime(Settings.blipGain(settings.volume) * 0.5, t);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.05);
+        } catch (e) { /* audio is optional */ }
+    }
+
+    let typing = null;
+    function finishTyping() {
+        if (!typing) return;
+        clearInterval(typing.timer);
+        typing.el.textContent = typing.full;
+        typing = null;
         $('dialogue-log').scrollTop = $('dialogue-log').scrollHeight;
     }
+
+    function addLine(who, text, isNpc) {
+        finishTyping();
+        const p = document.createElement('p');
+        if (isNpc) p.className = 'npc';
+        const full = `${who}: ${text}`;
+        const log = $('dialogue-log');
+        log.appendChild(p);
+        const delay = isNpc ? Settings.charDelay(settings.textSpeed) : 0;
+        if (!delay) {
+            p.textContent = full;
+        } else {
+            let shown = who.length + 2;
+            p.textContent = full.slice(0, shown);
+            typing = { el: p, full, timer: setInterval(() => {
+                shown += 1;
+                p.textContent = full.slice(0, shown);
+                if (shown % 2 === 0 && full[shown - 1] !== ' ') blip();
+                log.scrollTop = log.scrollHeight;
+                if (shown >= full.length) finishTyping();
+            }, delay) };
+        }
+        log.scrollTop = log.scrollHeight;
+    }
+    $('dialogue-log').addEventListener('click', finishTyping);
 
     $('dialogue-form').onsubmit = async (e) => {
         e.preventDefault();
@@ -118,6 +179,7 @@
             const emotion = World.setEmotion(npc.id, res.emotion);
             setPortrait(npc.id, emotion);
             addLine(npc.name, res.reply, true);
+            if (!$('memory').classList.contains('hidden')) renderMemory();
         } catch (err) {
             toast(err.message);
         } finally {
@@ -135,26 +197,52 @@
         return true;
     }
 
-    async function toggleMemory() {
-        const panel = $('memory');
-        panel.classList.toggle('hidden');
-        if (panel.classList.contains('hidden')) return;
+    async function renderMemory() {
         const list = $('memory-list');
-        list.innerHTML = '';
         let mems;
+        let profile = null;
         try {
-            mems = await api.memories(user.username);
+            [mems, profile] = await Promise.all([
+                api.memories(user.username),
+                api.profile ? api.profile(user.username) : Promise.resolve(null)
+            ]);
         } catch (err) {
             toast(err.message);
             return;
         }
+        const badges = Dashboard.profileBadges(profile || { username: user.username });
+        $('memory-name').textContent = badges.name || user.username;
+        $('memory-level').textContent = badges.level;
+        $('memory-chats').textContent = badges.chats;
+        list.innerHTML = '';
         if (!mems.length) list.textContent = 'No memories yet. Go talk to someone.';
         mems.forEach((m) => {
-                        const li = document.createElement('p');
-            const facts = Object.entries(m.facts).map(([k, v]) => `${k}: ${v}`).join(', ');
-            li.textContent = `${m.npcName || m.npcId} - ${facts || 'nothing yet'}${m.relationship ? ` (${m.relationship.status})` : ''}`;
-            list.appendChild(li);
+            const card = Dashboard.npcCard(m);
+            const el = document.createElement('div');
+            el.className = 'npc-card';
+            const title = document.createElement('h3');
+            title.textContent = card.name;
+            const status = document.createElement('span');
+            status.textContent = `${card.status} ${card.scoreText}`;
+            title.appendChild(status);
+            const facts = document.createElement('p');
+            facts.className = 'npc-facts';
+            facts.textContent = card.facts.length ? card.facts.join(', ') : 'nothing yet';
+            const meter = document.createElement('div');
+            meter.className = 'meter';
+            const marker = document.createElement('div');
+            marker.className = 'marker';
+            marker.style.left = `${Dashboard.markerLeft(card.score, 288, 14)}px`;
+            meter.appendChild(marker);
+            el.append(title, facts, meter);
+            list.appendChild(el);
         });
+    }
+
+    async function toggleMemory() {
+        const panel = $('memory');
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden')) await renderMemory();
     }
 
     document.addEventListener('keydown', (e) => {

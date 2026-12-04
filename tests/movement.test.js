@@ -33,3 +33,11 @@ test('System should fallback to Gemini if DeepSeek fails', () => {
     }
     assert.strictEqual(getAIResponse(true), "Gemini Response");
 });
+test('keyName maps the physical WASD and arrow keys regardless of layout or Caps Lock', () => {
+    const { keyName } = require('../src/movement.js');
+    assert.strictEqual(keyName({ code: 'KeyD', key: 'D' }), 'd');
+    assert.strictEqual(keyName({ code: 'KeyA', key: 'ф' }), 'a');
+    assert.strictEqual(keyName({ code: 'ArrowLeft', key: 'ArrowLeft' }), 'arrowleft');
+    assert.strictEqual(keyName({ code: 'KeyE', key: 'E' }), 'e');
+    assert.strictEqual(keyName({ key: 'Escape' }), 'escape');
+});

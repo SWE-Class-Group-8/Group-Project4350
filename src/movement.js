@@ -7,6 +7,7 @@
         root.moveWithCollision = m.moveWithCollision;
         root.stepMove = m.stepMove;
         root.directionFromVector = m.directionFromVector;
+        root.keyName = m.keyName;
     }
 })(typeof self !== 'undefined' ? self : this, function () {
     const STEP = 10;
@@ -61,5 +62,15 @@
         return previous;
     }
 
-    return { movePlayer, moveWithCollision, stepMove, directionFromVector };
+    // Movement key name from a keyboard event. The physical key (code) wins so WASD works on any
+    // layout and with Caps Lock or an input method on; falls back to the typed character.
+    const CODE_KEYS = {
+        KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd',
+        ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright'
+    };
+    function keyName(e) {
+        return CODE_KEYS[e.code] || String(e.key || '').toLowerCase();
+    }
+
+    return { movePlayer, moveWithCollision, stepMove, directionFromVector, keyName };
 });

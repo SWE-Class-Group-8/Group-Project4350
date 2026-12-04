@@ -285,7 +285,7 @@ function startOrder(npc) {
             if (e.key === 'Escape') closeDialogue();
             return;
         }
-        const key = e.key.toLowerCase();
+        const key = keyName(e);
        if (key === 'e') {
     const npc = nearestNpc(position);
     if (npc && !talkingTo) openDialogue(npc);
@@ -306,7 +306,7 @@ function startOrder(npc) {
         }
     });
 
-    document.addEventListener('keyup', (e) => held.delete(e.key.toLowerCase()));
+    document.addEventListener('keyup', (e) => held.delete(keyName(e)));
     window.addEventListener('blur', () => held.clear());
 
     function updatePlayer(dt) {

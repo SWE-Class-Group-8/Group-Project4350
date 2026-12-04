@@ -62,9 +62,14 @@
         return data.memories || [];
     }
 
+    async function profile() {
+        const data = await request('GET', '/api/profile');
+        return { username: data.username, totalInteractions: data.totalInteractions, level: data.level };
+    }
+
     function logout() {
         if (storage) storage.removeItem(TOKEN_KEY);
     }
 
-    return { register, login, talk, memories, logout };
+    return { register, login, talk, memories, profile, logout };
 });

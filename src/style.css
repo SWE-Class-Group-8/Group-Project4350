@@ -39,7 +39,11 @@ button, .imgbtn { cursor: url(../assets/ui/cursor/cursor_hand.png) 0 0, pointer;
 #prompt { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font: 12px 'Press Start 2P', monospace; background: #1c2140; border: 3px solid #3dffb4; padding: 8px 12px; }
 #thinking { position: absolute; right: 24px; bottom: 260px; width: 78px; height: 48px; background: url(../assets/ui/hud/thinking_0.png) 0 0/100% 100%; animation: think 0.9s steps(1) infinite; }
 @keyframes think { 0% { background-image: url(../assets/ui/hud/thinking_0.png); } 33% { background-image: url(../assets/ui/hud/thinking_1.png); } 66% { background-image: url(../assets/ui/hud/thinking_2.png); } }
-#toast { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); width: 528px; height: 72px; background: url(../assets/ui/hud/error_toast.png) 0 0/100% 100%; font-size: 24px; color: #fff; padding: 12px 20px 0; text-align: center; }
+#toast { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); box-sizing: border-box; width: 528px; height: 72px; overflow: hidden; image-rendering: pixelated;
+    /* The art has "ERROR TRY AGAIN" baked in; paint its own red over that area so our message is readable. */
+    background: linear-gradient(#b8454f, #b8454f) 72px 10px / 438px 52px no-repeat, url(../assets/ui/hud/error_toast.png) 0 0 / 100% 100% no-repeat;
+    font-size: 24px; line-height: 1.05; color: #fff; padding: 12px 30px 0 88px; text-align: left;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 #dialogue { position: absolute; left: 24px; right: 24px; bottom: 12px; height: 236px; padding: 12px; display: flex; gap: 16px; }
 #dialogue .side { width: 132px; text-align: center; }
 #dialogue-portrait { width: 128px; height: 160px; display: block; }
@@ -55,6 +59,19 @@ button, .imgbtn { cursor: url(../assets/ui/cursor/cursor_hand.png) 0 0, pointer;
 #memory { position: absolute; left: 120px; right: 120px; top: 40px; bottom: 40px; padding: 18px 22px; overflow-y: auto; font-size: 26px; }
 #memory strong { font: 14px 'Press Start 2P', monospace; color: #b78cff; }
 #memory p { margin: 8px 0; }
+#memory-list { margin-top: 12px; }
+#memory-head { display: flex; align-items: center; gap: 12px; margin: 10px 0 16px; }
+#memory-avatar { width: 64px; height: 80px; image-rendering: pixelated; }
+#memory-name { flex: 1; font-size: 34px; color: #9affd6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge { font: 12px 'Press Start 2P', monospace; color: #1c2140; padding: 8px 10px; border-bottom: 4px solid; border-right: 4px solid; }
+.badge-level { background: #b78cff; border-color: #6a3fd1; }
+.badge-chats { background: #ffee3a; border-color: #d9b30b; }
+.npc-card { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 2px solid #3a3f6b; }
+.npc-card h3 { margin: 0 0 4px; font: 12px 'Press Start 2P', monospace; color: #b78cff; display: flex; justify-content: space-between; }
+.npc-card h3 span { color: #dde3f5; }
+.npc-facts { margin: 0 0 20px; font-size: 24px; min-height: 26px; }
+.meter { position: relative; width: 288px; height: 28px; margin-top: 16px; background: url(../assets/ui/dashboard/relationship_meter_track.png) 0 0/100% 100% no-repeat; image-rendering: pixelated; }
+.meter .marker { position: absolute; top: -14px; width: 14px; height: 10px; background: url(../assets/ui/dashboard/relationship_meter_marker.png) 0 0/100% 100% no-repeat; image-rendering: pixelated; }
 
 .b-login { background-image: url(../assets/ui/buttons/login_normal.png); }
 .b-login:hover { background-image: url(../assets/ui/buttons/login_hover.png); }

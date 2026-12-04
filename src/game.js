@@ -287,6 +287,8 @@ function startOrder(npc) {
         }
         const key = keyName(e);
        if (key === 'e') {
+    // Stop this keypress from also typing an "e" into the dialogue box that opens focused.
+    e.preventDefault();
     const npc = nearestNpc(position);
     if (npc && !talkingTo) openDialogue(npc);
 } else if (key === 'o') {
